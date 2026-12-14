@@ -859,6 +859,16 @@ button.primary:hover:not(:disabled) {
 .shop-traffic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:600px}
 .shop-traffic .shop-metric{padding:0 20px 0 0}
 .shop-traffic .shop-metric-value{font-size:24px;letter-spacing:-.5px}
+#shop-orders{min-width:0;margin-top:8px}
+.shop-orders-note{margin:12px 0;font-size:14px;line-height:1.5}
+.shop-ticket-total{margin:0 0 12px;font-size:28px;font-weight:550;letter-spacing:-.5px;line-height:1.2}
+.shop-order-scroll{overflow-x:auto;max-width:100%}
+.shop-order-table{width:100%;border-collapse:collapse;font-family:inherit;font-size:13px;font-variant-numeric:tabular-nums}
+.shop-order-table th,.shop-order-table td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);font-weight:450}
+.shop-order-table th{font-size:11px;font-weight:550;color:var(--muted)}
+.shop-order-table .when,.shop-order-table .amount,.shop-order-table .num{white-space:nowrap}
+.shop-order-items{margin:0;padding:0;list-style:none}
+.shop-order-flag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:#f0e8e8;font-size:11px;font-weight:550}
 .shop-method{padding:12px 0;font-size:11px;color:var(--muted)}
 .shop-method summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .shop-method .hint{max-width:850px;font-size:11px;line-height:1.6}
