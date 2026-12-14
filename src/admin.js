@@ -1606,7 +1606,9 @@
     var sold = node("p", "shop-ticket-total");
     sold.id = "shop-tickets-sold";
     sold.textContent = quantity(Number(d.ticketsSold) || 0, "prodaná vstupenka", "prodané vstupenky", "prodaných vstupenek");
-    var ticketBlock = orderSection("shop-tickets-title", "Vstupenky na Nadbytečná party 15. 12. 2026", "Produkt vstupenka-nadbytecna-party. Počet prodaných je součet zaplacených, nezrušených a netestovacích vstupenek po odečtení vratek.", tickets, sold, namesAvailable);
+    var ticketHint = "Produkt vstupenka-nadbytecna-party. Počet prodaných je součet zaplacených, nezrušených a netestovacích vstupenek po odečtení vratek.";
+    if (d.truncated) ticketHint += " Součet je jen z načtených objednávek, starší se do něj nevešly.";
+    var ticketBlock = orderSection("shop-tickets-title", "Vstupenky na Nadbytečná party 15. 12. 2026", ticketHint, tickets, sold, namesAvailable);
     box.append(ticketBlock);
     var notes = ["Načteno " + when(d.generatedAt) + ". Jména se jen zobrazí a do databáze webu se neukládají. Obnovit načte seznam znovu."];
     if (d.truncated) notes.push("Jsou tu nejnovější objednávky, starší se do tohoto načtení nevešly.");

@@ -90,6 +90,7 @@ test("načte stránky od Shopify a při chybějícím jméně zopakuje dotaz bez
     const query = payload.query;
     queries.push(query);
     assert.equal(init.headers["X-Shopify-Access-Token"], "shpat_test_token");
+    assert.equal(payload.variables.q, "status:open OR status:closed OR status:cancelled");
     assert.doesNotMatch(query, /email|phone|address1|firstName|lastName/);
     if (queries.length === 1) {
       assert.match(query, /customer\{displayName\}/);
@@ -151,8 +152,41 @@ test("bez nastavení Shopify se Shopify nevolá a odpověď je srozumitelná", a
   assert.equal(down.reason, "shop_unavailable");
 });
 
+test("vstupenka za čtvrtou stránkou se ještě načte a započte", async () => {
+  let pages = 0;
+  const fetchImpl = async (_url, init) => {
+    const payload = JSON.parse(init.body);
+    pages += 1;
+    assert.equal(payload.variables.q, "status:open OR status:closed OR status:cancelled");
+    const index = pages;
+    if (index < 5) {
+      return page([order({
+        legacyResourceId: String(1000 + index),
+        name: "#1" + index,
+        createdAt: "2026-12-0" + index + "T10:00:00Z",
+        lineItems: { pageInfo: { hasNextPage: false }, nodes: [perfumeLine()] },
+      })], { hasNextPage: true, endCursor: "cursor-" + index });
+    }
+    return page([order({
+      legacyResourceId: "2005",
+      name: "#2005",
+      createdAt: "2026-11-20T10:00:00Z",
+      lineItems: { pageInfo: { hasNextPage: false }, nodes: [ticketLine({ quantity: 3, currentQuantity: 3 })] },
+    })], { hasNextPage: false });
+  };
+  const overview = await fetchShopOrderLists(cfg, fetchImpl);
+  assert.equal(pages, 5);
+  assert.equal(overview.truncated, false);
+  assert.equal(overview.ticketsSold, 3);
+  assert.equal(overview.tickets.some((row) => row.name === "#2005"), true);
+});
+
 test("admin endpoint bez přihlášení objednávky odmítne", async () => {
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } };
   await adminShop({ method: "POST", headers: { host: "nadbytecna.cz" }, body: { action: "orders" } }, res);
   assert.equal(res.statusCode, 401);
+  assert.equal(res.body, JSON.stringify({ error: "auth" }));
+  assert.equal(res.body.includes("shpat"), false);
+  assert.equal(res.body.includes("customer"), false);
+  assert.equal(res.body.includes("tickets"), false);
 });
