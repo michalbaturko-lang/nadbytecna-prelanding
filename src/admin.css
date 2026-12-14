@@ -862,6 +862,7 @@ button.primary:hover:not(:disabled) {
 #shop-orders{min-width:0;margin-top:8px}
 .shop-orders-note{margin:12px 0;font-size:14px;line-height:1.5}
 .shop-ticket-total{margin:0 0 12px;font-size:28px;font-weight:550;letter-spacing:-.5px;line-height:1.2}
+.shop-ticket-split{display:block;margin-top:4px;font-size:14px;font-weight:450;letter-spacing:0;line-height:1.4;color:var(--muted)}
 .shop-order-scroll{overflow-x:auto;max-width:100%}
 .shop-order-table{width:100%;border-collapse:collapse;font-family:inherit;font-size:13px;font-variant-numeric:tabular-nums}
 .shop-order-table th,.shop-order-table td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);font-weight:450}

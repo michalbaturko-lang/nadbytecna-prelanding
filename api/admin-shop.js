@@ -22,6 +22,8 @@ export default async function handler(req, res) {
           shop: overview.shop.length,
           tickets: overview.tickets.length,
           ticketsSold: overview.ticketsSold,
+          ticketsPaid: overview.ticketsPaid,
+          ticketsAwaiting: overview.ticketsAwaiting,
         }).catch(() => {});
       }
       return json(res, 200, overview);

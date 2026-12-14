@@ -59,6 +59,8 @@ const orders = {
   customerAccess: true,
   truncated: false,
   ticketsSold: 4,
+  ticketsPaid: 3,
+  ticketsAwaiting: 1,
   generatedAt: "2026-12-14T08:00:00.000Z",
   shop: [
     row("#1001", "2026-12-01T10:00:00.000Z", "Anna Nová", "Parfém", 1, 1111, "PAID", "FULFILLED"),
@@ -141,6 +143,9 @@ test("admin ukáže oba seznamy seřazené od nejnovější", async () => {
       assert.deepEqual(tickets, ["#2003", "#2002", "#2001"]);
       await page.locator("#shop-tickets-sold").waitFor();
       assert.match(await page.locator("#shop-tickets-sold").innerText(), /4 prodané vstupenky/);
+      assert.match(await page.locator("#shop-tickets-split").innerText(), /3 zaplacené/);
+      assert.match(await page.locator("#shop-tickets-split").innerText(), /1 čeká na platbu/);
+      assert.match(await page.locator("body").innerText(), /čekají na platbu, třeba převodem/);
       assert.match(await page.locator("body").innerText(), /Eva Malá/);
       assert.match(await page.locator("body").innerText(), /Parfém × 2/);
       assert.match(await page.locator("body").innerText(), /Vstupenka Nadbytečná party × 1/);

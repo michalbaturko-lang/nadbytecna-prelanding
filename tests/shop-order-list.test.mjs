@@ -66,18 +66,22 @@ test("rozdělí zboží a vstupenky a seřadí od nejnovější", () => {
   assert.match(text, /Anna Nová/);
 });
 
-test("prodané vstupenky počítají jen zaplacené zbývající kusy", () => {
+test("vstupenky počítají zaplacené i čekající platby, bez zrušených, testovacích a vrácených kusů", () => {
   const lists = splitOrders([
     order({ name: "#A", lineItems: { nodes: [ticketLine({ quantity: 2, currentQuantity: 2 })] } }),
     order({ name: "#B", lineItems: { nodes: [ticketLine({ quantity: 2, currentQuantity: 1 })] } }),
     order({ name: "#C", displayFinancialStatus: "PENDING", lineItems: { nodes: [ticketLine({ quantity: 4, currentQuantity: 4 })] } }),
-    order({ name: "#D", cancelledAt: "2026-12-03T00:00:00Z", lineItems: { nodes: [ticketLine({ quantity: 3, currentQuantity: 3 })] } }),
-    order({ name: "#E", test: true, lineItems: { nodes: [ticketLine({ quantity: 5, currentQuantity: 5 })] } }),
+    order({ name: "#H", displayFinancialStatus: "AUTHORIZED", lineItems: { nodes: [ticketLine({ quantity: 3, currentQuantity: 3 })] } }),
+    order({ name: "#D", cancelledAt: "2026-12-03T00:00:00Z", displayFinancialStatus: "PENDING", lineItems: { nodes: [ticketLine({ quantity: 1, currentQuantity: 1 })] } }),
+    order({ name: "#E", test: true, displayFinancialStatus: "PENDING", lineItems: { nodes: [ticketLine({ quantity: 5, currentQuantity: 5 })] } }),
     order({ name: "#F", displayFinancialStatus: "REFUNDED", lineItems: { nodes: [ticketLine({ quantity: 1, currentQuantity: 0 })] } }),
     order({ name: "#G", lineItems: { nodes: [ticketLine({ name: "Vstupenka Nadbytečná party", product: null, sku: TICKET_HANDLE, quantity: 1, currentQuantity: 1 })] } }),
   ]);
-  assert.equal(lists.ticketsSold, 4);
+  assert.equal(lists.ticketsPaid, 4);
+  assert.equal(lists.ticketsAwaiting, 7);
+  assert.equal(lists.ticketsSold, 11);
   assert.equal(lists.tickets.find((row) => row.name === "#B").items[0].quantity, 2);
+  assert.equal(lists.tickets.find((row) => row.name === "#C").payment, "PENDING");
   assert.equal(lists.shop.length, 0);
 });
 
@@ -110,6 +114,8 @@ test("načte stránky od Shopify a při chybějícím jméně zopakuje dotaz bez
   assert.deepEqual(overview.shop.map((row) => row.name), ["#1001"]);
   assert.deepEqual(overview.tickets.map((row) => row.name), ["#2002"]);
   assert.equal(overview.ticketsSold, 1);
+  assert.equal(overview.ticketsPaid, 1);
+  assert.equal(overview.ticketsAwaiting, 0);
   assert.equal(JSON.stringify(overview).includes("shpat_test_token"), false);
 });
 
@@ -123,6 +129,8 @@ test("bez read_products pozná vstupenku podle názvu a bez read_orders vrátí 
   const named = await fetchShopOrderLists(cfg, deniedProduct);
   assert.equal(named.tickets.length, 1);
   assert.equal(named.ticketsSold, 2);
+  assert.equal(named.ticketsPaid, 2);
+  assert.equal(named.ticketsAwaiting, 0);
   assert.equal(named.shop.length, 0);
 
   const scoped = await shopOrderOverview({
