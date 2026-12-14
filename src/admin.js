@@ -1515,6 +1515,121 @@
     return svg;
   }
   var shopTimer = 0;
+  var shopOrdersSerial = 0;
+  var PAYMENT_LABELS = { PAID: "Zaplaceno", PENDING: "Čeká na platbu", AUTHORIZED: "Autorizováno", PARTIALLY_PAID: "Částečně zaplaceno", PARTIALLY_REFUNDED: "Částečně vráceno", REFUNDED: "Vráceno", VOIDED: "Zrušená platba", EXPIRED: "Vypršelo" };
+  var FULFILLMENT_LABELS = { FULFILLED: "Doručeno", UNFULFILLED: "Nedoručeno", PARTIALLY_FULFILLED: "Částečně doručeno", IN_PROGRESS: "Na cestě", ON_HOLD: "Pozastaveno", SCHEDULED: "Naplánováno", RESTOCKED: "Vráceno na sklad", PENDING_FULFILLMENT: "Čeká na odeslání", OPEN: "Otevřeno", REQUEST_DECLINED: "Odmítnuto" };
+  function byNewestOrder(a, b) {
+    var ta = Date.parse(a && a.createdAt), tb = Date.parse(b && b.createdAt);
+    if (!isFinite(ta)) ta = 0;
+    if (!isFinite(tb)) tb = 0;
+    return tb - ta;
+  }
+  function orderMoney(amount, code) {
+    var currency = /^[A-Z]{3}$/.test(code || "") ? code : "CZK";
+    var n = Number(amount);
+    try {
+      return new Intl.NumberFormat("cs-CZ", { style: "currency", currency: currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(isFinite(n) ? n : 0);
+    } catch (e) {
+      return (isFinite(n) ? n : 0) + " " + currency;
+    }
+  }
+  function orderStatus(code, labels) {
+    return code ? (labels[code] || code) : "Neuvedeno";
+  }
+  function orderTable(rows, labelledBy, namesAvailable) {
+    var scroll = node("div", "shop-order-scroll");
+    scroll.tabIndex = 0;
+    var table = node("table", "shop-order-table");
+    table.setAttribute("aria-labelledby", labelledBy);
+    var head = node("thead"), hr = node("tr");
+    ["Číslo", "Datum a čas", "Zákazník", "Položky", "Částka", "Platba", "Doručení"].forEach(function (label) {
+      var th = node("th", "", label);
+      th.scope = "col";
+      hr.append(th);
+    });
+    head.append(hr);
+    var body = node("tbody");
+    rows.forEach(function (row) {
+      var tr = node("tr");
+      tr.dataset.order = row.name || "";
+      var items = node("ul", "shop-order-items");
+      (row.items || []).forEach(function (item) {
+        var qty = Number(item.quantity);
+        items.append(node("li", "", (item.title || "Položka") + " × " + (isFinite(qty) && qty >= 0 ? qty : 0)));
+      });
+      if (row.itemsTruncated) items.append(node("li", "", "a další položky"));
+      if (!items.childNodes.length) items.append(node("li", "", "Položky nejsou uvedené"));
+      var itemsCell = node("td", "");
+      itemsCell.append(items);
+      var pay = node("td", "", orderStatus(row.payment, PAYMENT_LABELS));
+      if (row.cancelled) pay.append(node("span", "shop-order-flag", "Zrušeno"));
+      if (row.test) pay.append(node("span", "shop-order-flag", "Test"));
+      tr.append(
+        node("td", "num", row.name || "—"),
+        node("td", "when", when(row.createdAt)),
+        node("td", "", row.customer || (namesAvailable ? "Neuvedeno" : "Není v datech")),
+        itemsCell,
+        node("td", "amount", orderMoney(row.amount, row.currency)),
+        pay,
+        node("td", "", orderStatus(row.fulfillment, FULFILLMENT_LABELS)),
+      );
+      body.append(tr);
+    });
+    table.append(head, body);
+    scroll.append(table);
+    return scroll;
+  }
+  function orderSection(id, title, hint, rows, extra, namesAvailable) {
+    var section = node("section", "shop-block");
+    section.setAttribute("aria-labelledby", id);
+    var h = node("h2", "", title);
+    h.id = id;
+    section.append(h);
+    if (extra) section.append(extra);
+    section.append(node("p", "hint", hint));
+    if (!rows.length) section.append(node("p", "", "Zatím tu není žádná objednávka."));
+    else section.append(orderTable(rows, id, namesAvailable));
+    return section;
+  }
+  function renderShopOrders(d) {
+    var box = $("shop-orders");
+    clear(box);
+    if (!d || d.ok !== true) {
+      box.append(node("p", "shop-orders-note", (d && d.message) || "Objednávky se nepodařilo načíst. Zkuste obnovit přehled."));
+      return;
+    }
+    if (d.customerAccess === false) box.append(node("p", "shop-orders-note", "Jméno zákazníka Shopify v tomto přístupu nevrací. Číslo, čas, položky, částka a stavy níže jsou k dispozici."));
+    var shop = (Array.isArray(d.shop) ? d.shop : []).slice().sort(byNewestOrder);
+    var tickets = (Array.isArray(d.tickets) ? d.tickets : []).slice().sort(byNewestOrder);
+    var namesAvailable = d.customerAccess !== false;
+    box.append(orderSection("shop-goods-title", "Objednávky e-shopu VERY VERA", "Zboží z veryvera22.cz, od nejnovější. Objednávka, ve které je jen vstupenka na večírek, je v části pod tímto seznamem.", shop, null, namesAvailable));
+    var sold = node("p", "shop-ticket-total");
+    sold.id = "shop-tickets-sold";
+    sold.textContent = quantity(Number(d.ticketsSold) || 0, "prodaná vstupenka", "prodané vstupenky", "prodaných vstupenek");
+    var ticketHint = "Produkt vstupenka-nadbytecna-party. Počet prodaných je součet zaplacených, nezrušených a netestovacích vstupenek po odečtení vratek.";
+    if (d.truncated) ticketHint += " Součet je jen z načtených objednávek, starší se do něj nevešly.";
+    var ticketBlock = orderSection("shop-tickets-title", "Vstupenky na Nadbytečná party 15. 12. 2026", ticketHint, tickets, sold, namesAvailable);
+    box.append(ticketBlock);
+    var notes = ["Načteno " + when(d.generatedAt) + ". Jména se jen zobrazí a do databáze webu se neukládají. Obnovit načte seznam znovu."];
+    if (d.truncated) notes.push("Jsou tu nejnovější objednávky, starší se do tohoto načtení nevešly.");
+    box.append(node("p", "hint", notes.join(" ")));
+  }
+  async function loadShopOrders() {
+    var ticket = ++shopOrdersSerial;
+    var box = $("shop-orders");
+    clear(box);
+    box.append(node("p", "hint", "Načítám objednávky…"));
+    try {
+      var d = await api({ action: "orders" }, false, "/api/admin-shop/");
+      if (ticket !== shopOrdersSerial || S.view !== "shop") return;
+      renderShopOrders(d);
+    } catch (e) {
+      if (e && (e.name === "AbortError" || e.message === "cancelled")) return;
+      if (ticket !== shopOrdersSerial || S.view !== "shop") return;
+      clear(box);
+      box.append(node("p", "shop-orders-note", "Objednávky se nepodařilo načíst. Zkuste obnovit přehled."));
+    }
+  }
   function eur(n) {
     return new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "EUR", minimumFractionDigits: 2 }).format(n || 0);
   }
@@ -1584,7 +1699,7 @@
   function renderShop(d) {
     var body = $("shop-body"); clear(body);
     var t = d.today, all = d.total;
-    $("shop-meta").textContent = "Aktualizováno " + when(d.generatedAt) + " · automaticky každou minutu";
+    $("shop-meta").textContent = "Statistiky k " + when(d.generatedAt) + " se obnovují samy každou minutu. Seznam objednávek nad nimi načte znovu tlačítko Obnovit.";
     var heading = node("div", "shop-summary-heading");
     heading.append(node("h2", "", "Dnes"), node("span", "hint", "Srovnání s celkem od 11. 11. 2026 · pražský čas")); body.append(heading);
     var metrics = node("div", "shop-metrics");
@@ -1616,7 +1731,7 @@
     } else traffic.append(node("p", "hint", "Návštěvnost Shopify zatím není dostupná. Bez ní nelze určit konverzi."));
     body.append(block("Návštěvnost obchodu", traffic, "Konverze = objednávky ÷ návštěvy · veryvera22.cz"));
     var details = node("details", "shop-method"), summary = node("summary", "", "Výpočet a aktuálnost dat"); details.append(summary,
-      node("p", "hint", "Obrat v Kč je přepočet Shopify podle kurzu v den objednávky. Souhrny nezahrnují zrušené a testovací objednávky. Stav objednávek ukazuje i zrušené objednávky. Poslední webhook " + ago(d.sync && d.sync.last_webhook_at) + "; dorovnání " + ago(d.sync && d.sync.last_reconcile_at) + ". Osobní údaje zákazníků se nezobrazují.")); body.append(details);
+      node("p", "hint", "Obrat v Kč je přepočet Shopify podle kurzu v den objednávky. Souhrny nezahrnují zrušené a testovací objednávky a neobsahují jména zákazníků. Seznam objednávek nad souhrnem jména jen zobrazuje a do databáze je neukládá. Stav objednávek ukazuje i zrušené objednávky. Poslední webhook " + ago(d.sync && d.sync.last_webhook_at) + "; dorovnání " + ago(d.sync && d.sync.last_reconcile_at) + ".")); body.append(details);
   }
   function stopShopTimer() {
     if (shopTimer) clearInterval(shopTimer);
@@ -1624,6 +1739,7 @@
   }
   async function loadShop(quiet) {
     var serial = S.serial;
+    if (!quiet) loadShopOrders();
     if (!quiet) {
       $("shop-msg").textContent = "Načítám statistiky e-shopu…";
       clear($("shop-body"));

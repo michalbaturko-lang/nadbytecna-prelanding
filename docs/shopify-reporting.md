@@ -1,6 +1,10 @@
 # Přehled e-shopu VERY VERA v adminu
 
-Záložka „E-shop“ v `/admin/` (stejné přihlášení jako ostatní části). Data: Shopify `qhq4hi-z0.myshopify.com` → tabulka `shop_orders` (bez osobních údajů zákazníků).
+Záložka „E-shop“ v `/admin/` (stejné přihlášení jako ostatní části).
+
+Souhrny (obrat, počty, návštěvnost): Shopify `qhq4hi-z0.myshopify.com` → tabulka `shop_orders`. Ta dál neobsahuje jméno, e-mail ani adresu.
+
+Seznam objednávek zboží a vstupenek na večírek se čte živě přes Admin GraphQL (stejný token jako dorovnání, oprávnění `read_orders`). Do `shop_orders` se jména ani položky nezapisují. Vstupenka je produkt `vstupenka-nadbytecna-party` ve stejném obchodě; web si objednávky vstupenek neukládá. Bez nastaveného přístupu k Shopify sekce místo pádu ukáže, co chybí. Jméno zákazníka se zobrazí jen když ho Shopify v tomto přístupu vrátí.
 
 ## Toky dat
 - **Webhooky** `POST /api/shopify-webhooks` (HMAC `X-Shopify-Hmac-Sha256`, secret `SHOPIFY_WEBHOOK_SECRET`). Témata: `orders/create`, `orders/paid`, `orders/updated`, `orders/cancelled`, `orders/fulfilled`. Zápis je idempotentní (starší stav nepřepíše novější).

@@ -14,7 +14,7 @@ try{
  await runMailRules({env:{},rpc:async(name,args)=>{const r=await s.adapter('https://offline.supabase.invalid/rest/v1/rpc/'+name,{method:'POST',headers:{Authorization:'Bearer synthetic-service','Content-Type':'application/json'},body:JSON.stringify(args)});assert.ok(r.ok);return r.json();}});
  for(const width of [375,768,1440,1920]){
  const c=await b.newContext({viewport:{width,height:1000}});await c.route('https://**/*',r=>r.abort());await c.addInitScript(t=>sessionStorage.setItem('nadbytecna-admin',JSON.stringify({access_token:t,expires_at:Date.now()+3600000})),token);
- await c.route('**/api/admin-shop/',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(fixture)}));
+ await c.route('**/api/admin-shop/',async r=>{let action='';try{action=r.request().postDataJSON().action;}catch{}const body=action==='orders'?{ok:true,customerAccess:true,truncated:false,ticketsSold:0,shop:[],tickets:[],generatedAt:now.toISOString()}:fixture;await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});});
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(s.url+'/admin/');await p.locator('#admin-view-shop').click();await expect(p.locator('.shop-metrics')).toBeVisible();await expect(p.locator('.shop-metrics .shop-metric')).toHaveCount(4);await expect(p.locator('.shop-metrics .shop-metric').nth(1)).toContainText('Celkem 115');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.ok(await p.evaluate(()=>{const a=document.querySelector('#shop-title').getBoundingClientRect(),b=document.querySelector('#shop-refresh').getBoundingClientRect();return a.right<=b.left && a.width>150;}));
