@@ -1605,8 +1605,12 @@
     box.append(orderSection("shop-goods-title", "Objednávky e-shopu VERY VERA", "Zboží z veryvera22.cz, od nejnovější. Objednávka, ve které je jen vstupenka na večírek, je v části pod tímto seznamem.", shop, null, namesAvailable));
     var sold = node("p", "shop-ticket-total");
     sold.id = "shop-tickets-sold";
-    sold.textContent = quantity(Number(d.ticketsSold) || 0, "prodaná vstupenka", "prodané vstupenky", "prodaných vstupenek");
-    var ticketHint = "Produkt vstupenka-nadbytecna-party. Počet prodaných je součet zaplacených, nezrušených a netestovacích vstupenek po odečtení vratek.";
+    sold.append(document.createTextNode(quantity(Number(d.ticketsSold) || 0, "prodaná vstupenka", "prodané vstupenky", "prodaných vstupenek")));
+    var split = node("span", "shop-ticket-split");
+    split.id = "shop-tickets-split";
+    split.textContent = quantity(Number(d.ticketsPaid) || 0, "zaplacená", "zaplacené", "zaplacených") + " · " + quantity(Number(d.ticketsAwaiting) || 0, "čeká na platbu", "čekají na platbu", "čeká na platbu");
+    sold.append(split);
+    var ticketHint = "Produkt vstupenka-nadbytecna-party. Součet zahrnuje zaplacené vstupenky i ty, které ve Shopify ještě čekají na platbu, třeba převodem. Mimo součet jsou jen zrušené a testovací objednávky. Vrácené kusy jsou odečtené.";
     if (d.truncated) ticketHint += " Součet je jen z načtených objednávek, starší se do něj nevešly.";
     var ticketBlock = orderSection("shop-tickets-title", "Vstupenky na Nadbytečná party 15. 12. 2026", ticketHint, tickets, sold, namesAvailable);
     box.append(ticketBlock);
