@@ -134,24 +134,9 @@ test("homepage má dvě volby, osm karet a formuláře nic neodesílají", () =>
   assert.match(home, /src="\/img\/parfem-nadbytecna\.jpg"/);
   assert.doesNotMatch(home, /E-shop Věry Komárové/);
   assert.match(home, /class="vera-cta" href="https:\/\/veryvera22\.cz" rel="noopener noreferrer"/);
-  const partyAt = home.indexOf('class="party"');
-  assert.ok(partyAt > home.indexOf('class="sc-hero"') && partyAt < home.indexOf('id="pribeh"'));
-  assert.match(home, /class="party-kicker">Charitativní</);
-  assert.match(home, /id="party-h">Párty<\/h2>/);
-  assert.match(home, /class="party-band"><span>Nadbytečná<\/span>/);
-  assert.match(home, /datetime="2026-12-15"/);
-  assert.match(home, /class="party-pill">Prosinec</);
-  assert.match(home, /class="party-year">2026</);
-  assert.match(home, />18:30</);
-  assert.doesNotMatch(home, />18h</);
-  assert.match(home, /class="party-where">Hotel Aria</);
-  assert.match(home, /2&nbsp;211&nbsp;Kč/);
-  assert.doesNotMatch(home, /2(?:\s|&nbsp;)*(?:0|1)11(?:\s|&nbsp;)*Kč/);
-  assert.match(home, /class="party-place">Hotel Aria, Tržiště&nbsp;9, Praha&nbsp;1 – Malá Strana</);
-  assert.doesNotMatch(home, /Místo vybereme/);
-  assert.doesNotMatch(home, /Místo oznámíme/);
-  assert.match(home, /<em>Výtěžek z výdělku poputuje na neziskový projekt<\/em> <strong>nadbytecna\.cz<\/strong>/);
-  assert.match(home, /class="party-cta" href="https:\/\/veryvera22\.cz\/products\/vstupenka-nadbytecna-party" target="_blank" rel="noopener noreferrer">Chci přijít/);
+  // Proběhlá párty 15. 12. 2026 už na úvodní straně není.
+  assert.doesNotMatch(home, /class="party/);
+  assert.doesNotMatch(home, /párty|Hotel Aria|vstupenka-nadbytecna-party|Chci přijít/i);
   assert.match(home, /class="sc-bar" href="#parfem"><span>Parfém nadbytečná<\/span>/);
   assert.match(home, /href="#parfem">Předprodej parfému<\/a>/);
   assert.match(home, /class="claim-lead">Nejsi</);
